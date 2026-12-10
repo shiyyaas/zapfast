@@ -888,13 +888,15 @@ appear at the next refresh, rather than immediately. A failed lookup keeps the
 last confirmed list. Blocking requires WhatsApp's phone/privacy-id mapping;
 if it is unavailable, try again or block the person on your phone.
 
-The chips under the search bar narrow the list to **Unread**, **Private**
-(one-to-one chats), **Favorites** (in your phone's order), or **Groups**.
-Followed channels have their own **Channels** chip. **Archived**, in the rail
-on the left above **Settings**, opens the archived chats in the list, and
-shows how many of them are unread; with no chat open, Escape goes back to
-the chats. A chip with unread chats shows how many it has. Click the active
-chip again, or **All**, to see every chat. The filter applies only to this list: search and the archive still show everything.
+The filters under **Search chats** narrow the inbox to **Unread**,
+**Favorites** (in your phone's order), or **Groups**. **Unread** shows the
+number of unread chats. Open **More chat filters** for **Private** (one-to-one
+chats), **Channels**, and any filters that do not fit the sidebar. When a
+filter in the menu is active, its name appears below the filter row.
+**Archived** opens the archived chats from the filter menu or the navigation
+rail. With no chat open, Escape goes back to the inbox. Click the active
+filter again, or choose **All**, to see every chat. Search and the archive
+keep their own scope.
 ZapFast remembers the chip or label each account last showed and comes back
 to it at the next start.
 As on the phone, the list leaves out people you have never exchanged a
@@ -902,9 +904,8 @@ message or call with, though your phone sends their chats along with the
 others. One stays listed while it is pinned, a favorite, labeled, unread,
 locked, open, or holds an unsent draft. Search still finds them, and the
 first message or call brings one into the list.
-When the chips do not fit the chat list's width, the row fades at its edge:
-scroll it with the mouse wheel or a touchpad. The label row scrolls the same
-way.
+If your labels extend past the edge of the sidebar, scroll the label row
+with the mouse wheel or a touchpad.
 
 Right-click a chat to pin, favorite, archive, mark as unread, or mute it for
 eight hours, one week, or indefinitely. These changes also apply on your

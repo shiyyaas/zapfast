@@ -638,6 +638,10 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                         Sense::click(),
                     )
                     .on_hover_cursor(egui::CursorIcon::PointingHand);
+                block.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &title)
+                });
+                theme::focus_outline(ui, block.id, block.rect, 8.0);
                 if block.clicked() {
                     app.actions.push(Action::OpenInfo(chat.id.clone()));
                 }
@@ -685,7 +689,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                     let clear_label = crate::i18n::gettext(app.locale, "Clear chat");
                     let copy_number_label = crate::i18n::gettext(app.locale, "Copy number");
                     let close_label = crate::i18n::gettext(app.locale, "Close chat");
-                    let search_label = crate::i18n::gettext(app.locale, "Search messages");
+                    let search_label = crate::i18n::gettext(app.locale, "Search in chat");
                     let voice_call_label = crate::i18n::gettext(app.locale, "Voice call");
                     let video_call_label = crate::i18n::gettext(app.locale, "Video call");
                     // Demo/test: hold this menu open for a screenshot.
@@ -869,7 +873,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                     if !folded {
                         let tip = format!(
                             "{} ({})",
-                            crate::i18n::gettext(app.locale, "Search messages"),
+                            crate::i18n::gettext(app.locale, "Search in chat"),
                             super::keys::label("Ctrl+F")
                         );
                         if palette.vibrant() {

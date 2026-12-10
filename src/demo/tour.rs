@@ -1002,6 +1002,11 @@ mod tests {
         app.actions
             .push(crate::model::Action::OpenChat(open.clone()));
         frame(&mut app, &mut tour, &ctx, Vec::new());
+        app.composer = "A draft before searching".into();
+        frame(&mut app, &mut tour, &ctx, Vec::new());
+        let launcher = crate::ui::focus::control(&ctx, crate::ui::focus::Stop::ChatSearch)
+            .expect("the conversation header has a search button");
+        ctx.memory_mut(|memory| memory.request_focus(launcher));
         app.actions.push(crate::model::Action::OpenChatSearch);
         frame(&mut app, &mut tour, &ctx, Vec::new());
         app.chat_search = "e".into();
@@ -1054,6 +1059,8 @@ mod tests {
             "not the chat"
         );
         assert!(app.chat_search.is_empty());
+        assert_eq!(app.composer, "A draft before searching");
+        assert!(ctx.memory(|memory| memory.has_focus(launcher)));
     }
 
     #[test]

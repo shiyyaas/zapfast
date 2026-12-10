@@ -559,7 +559,7 @@ const SIDEBAR_TINT: f32 = 0.35;
 /// palette.
 const RAIL_SHADE: f32 = 0.05;
 /// The same in a dark palette, whose panel is already near black.
-const DARK_RAIL_SHADE: f32 = 0.22;
+const DARK_RAIL_SHADE: f32 = 0.12;
 /// How much denser than the palette's shadow colour a bubble's shadow is.
 const SHADOW_DENSITY: f32 = 1.04;
 /// How far a dark theme's raised edge moves from the surface toward the text.

@@ -20460,8 +20460,7 @@ mod tests {
     fn the_favorites_chip_lists_favorites() {
         use crate::model::ChatFilter;
         let mut app = app();
-        // Every chip has to be on screen to be clicked, and the row scrolls
-        // once the sidebar is too narrow for all of them.
+        // Use the widest sidebar so all primary chips are visible.
         app.settings.sidebar_width = 520.0;
         let ctx = egui::Context::default();
         app.attach(&ctx);
@@ -20507,8 +20506,7 @@ mod tests {
     fn a_filter_chip_narrows_the_chat_list_and_a_second_click_clears_it() {
         use crate::model::ChatFilter;
         let mut app = app();
-        // Every chip has to be on screen to be clicked, and the row scrolls
-        // once the sidebar is too narrow for all of them.
+        // Use the widest sidebar so all primary chips are visible.
         app.settings.sidebar_width = 520.0;
         let ctx = egui::Context::default();
         app.attach(&ctx);
@@ -24506,18 +24504,39 @@ mod tests {
             .unwrap()
             .rect;
         assert!(locked.bottom() <= settings.top());
-        let chips: Vec<_> = crate::model::ChatFilter::EVERY
-            .into_iter()
-            .map(|filter| {
-                ctx.data(|data| {
-                    data.get_temp::<egui::Rect>(crate::ui::chats::filter_chip_id(filter))
-                })
-                .unwrap()
-            })
-            .collect();
-        for rect in &chips {
-            assert!((rect.top() - chips[0].top()).abs() < 0.1);
-        }
+        use crate::model::ChatFilter;
+        let chip_rect = |filter| {
+            ctx.data(|data| data.get_temp::<egui::Rect>(crate::ui::chats::filter_chip_id(filter)))
+        };
+        let all = chip_rect(ChatFilter::All).unwrap();
+        let unread = chip_rect(ChatFilter::Unread).unwrap();
+        assert_eq!(all.top(), unread.top());
+        assert!(all.right() <= unread.left());
+        assert!(chip_rect(ChatFilter::Private).is_none());
+        assert!(chip_rect(ChatFilter::Channels).is_none());
+
+        use crate::ui::focus::{self, Stop};
+        let overflow = focus::control(&ctx, Stop::MoreFilters).expect("overflow is reachable");
+        ctx.memory_mut(|memory| memory.request_focus(overflow));
+        frame_with(
+            &mut app,
+            &ctx,
+            vec![key(egui::Key::Enter, egui::Modifiers::NONE)],
+        );
+        render(&mut app, &ctx);
+        assert!(
+            egui::Popup::is_any_open(&ctx),
+            "keyboard opens the filter menu"
+        );
+        frame_with(&mut app, &ctx, vec![egui::Event::Text("p".into())]);
+        render(&mut app, &ctx);
+        frame_with(
+            &mut app,
+            &ctx,
+            vec![key(egui::Key::Enter, egui::Modifiers::NONE)],
+        );
+        render(&mut app, &ctx);
+        assert_eq!(app.chat_filter, ChatFilter::Private);
     }
 
     #[test]
@@ -24770,7 +24789,7 @@ mod tests {
                     })
                     .expect("the field publishes its text's place");
                 if text.is_empty() {
-                    let (_, _, hint) = painted_ink(&shapes, "Search")
+                    let (_, _, hint) = painted_ink(&shapes, "Search chats")
                         .into_iter()
                         .find(|(_, _, rect)| pill.contains(rect.center()))
                         .expect("the hint is painted in the field");
@@ -25588,7 +25607,7 @@ mod tests {
             if ready {
                 app.composer = "A synthetic draft".into();
             }
-            app.settings.sidebar_width = 280.0;
+            app.settings.sidebar_width = 320.0;
             // Keep all the sample images, replies and reactions, but render
             // them as group messages too, including clickable sender avatars.
             let direct = app.open_chat.clone().unwrap();
@@ -25644,10 +25663,9 @@ mod tests {
                 Stop::Search,
                 Stop::All,
                 Stop::Unread,
-                Stop::Private,
                 Stop::Favorites,
                 Stop::Groups,
-                Stop::Channels,
+                Stop::MoreFilters,
             ];
             assert_eq!(
                 crate::ui::focus::stops(&ctx)
@@ -25699,7 +25717,7 @@ mod tests {
             assert!(ctx.read_response(row).unwrap().sense.is_focusable());
             for (modifiers, expected_stop) in [
                 (egui::Modifiers::NONE, Stop::Composer),
-                (egui::Modifiers::SHIFT, Stop::Channels),
+                (egui::Modifiers::SHIFT, Stop::MoreFilters),
             ] {
                 ctx.memory_mut(|memory| memory.request_focus(row));
                 frame_sized(&mut app, &ctx, 780.0, vec![key(egui::Key::Tab, modifiers)]);
