@@ -4067,3 +4067,8 @@ msgstr "gönderilmedi"
 
 #~ msgid "Channel"
 #~ msgstr "Kanal"
+
+# Translated ahead of the template
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Daha fazla sohbet filtresi"

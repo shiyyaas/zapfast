@@ -4123,3 +4123,8 @@ msgstr "Enter envia"
 
 #~ msgid "Next pinned message"
 #~ msgstr "Próxima mensagem fixada"
+
+# Translated ahead of the template
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Mais filtros de conversas"

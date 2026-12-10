@@ -890,7 +890,7 @@ if it is unavailable, try again or block the person on your phone.
 
 The filters under **Search** narrow the inbox to **Unread**,
 **Favorites** (in your phone's order), or **Groups**. **Unread** shows the
-number of unread chats. Open **More** in the filter row for **Private** (one-to-one
+number of unread chats. Open **More chat filters** for **Private** (one-to-one
 chats), **Channels**, and any filters that do not fit the sidebar. When a
 filter in the menu is active, its name appears below the filter row.
 **Archived** opens the archived chats from the filter menu or the navigation

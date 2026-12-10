@@ -6493,3 +6493,8 @@ msgstr "Zamknij ustawienia (Ctrl+,)"
 #: src/ui/rail.rs:339
 msgid "Settings (Ctrl+,)"
 msgstr "Ustawienia (Ctrl+,)"
+
+# Translated ahead of the template
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Więcej filtrów czatów"

@@ -4014,3 +4014,8 @@ msgstr "回车发送"
 
 #~ msgid "Next pinned message"
 #~ msgstr "下一条置顶消息"
+
+# Translated ahead of the template
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "更多聊天筛选条件"

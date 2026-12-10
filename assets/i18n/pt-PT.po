@@ -4022,3 +4022,8 @@ msgstr "reproduzida"
 #: src/a11y.rs:362
 msgid "not sent"
 msgstr "não enviada"
+
+# Translated ahead of the template
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Mais filtros de conversas"

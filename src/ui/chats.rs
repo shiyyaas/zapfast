@@ -804,7 +804,7 @@ fn filter_chips(app: &mut App, ui: &mut egui::Ui) {
                 }));
             }
         }
-        let title = crate::i18n::gettext(locale, "More");
+        let title = crate::i18n::gettext(locale, "More chat filters");
         let (_, rect) = ui.allocate_space(vec2(OVERFLOW_WIDTH, 28.0));
         let button = ui
             .interact(rect, egui::Id::unique("more-chat-filters"), Sense::click())

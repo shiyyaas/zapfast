@@ -4003,3 +4003,8 @@ msgstr "tidak terkirim"
 
 #~ msgid "Next pinned message"
 #~ msgstr "{} pesan belum dibaca"
+
+# Translated ahead of the template
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Filter chat lainnya"
