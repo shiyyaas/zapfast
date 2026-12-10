@@ -381,7 +381,7 @@ fn search_and_filters(app: &mut App, ui: &mut egui::Ui) {
         &palette,
         egui::Id::unique("chat-search"),
         &mut text,
-        crate::i18n::gettext(app.locale, "Search chats").as_ref(),
+        crate::i18n::gettext(app.locale, "Search").as_ref(),
         width,
     )
     .tab_stop(Stop::Search);
@@ -804,7 +804,7 @@ fn filter_chips(app: &mut App, ui: &mut egui::Ui) {
                 }));
             }
         }
-        let title = crate::i18n::gettext(locale, "More chat filters");
+        let title = crate::i18n::gettext(locale, "More");
         let (_, rect) = ui.allocate_space(vec2(OVERFLOW_WIDTH, 28.0));
         let button = ui
             .interact(rect, egui::Id::unique("more-chat-filters"), Sense::click())

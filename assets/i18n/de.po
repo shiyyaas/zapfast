@@ -406,14 +406,6 @@ msgstr "Name oder Nummer suchen"
 msgid "Search"
 msgstr "Suchen"
 
-#: src/ui/chats.rs:384 src/ui/dialogs.rs:696 src/ui/keys.rs:1253
-msgid "Search chats"
-msgstr "Chats durchsuchen"
-
-#: src/ui/chats.rs:807
-msgid "More chat filters"
-msgstr "Weitere Chatfilter"
-
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "Keine markierten Nachrichten"

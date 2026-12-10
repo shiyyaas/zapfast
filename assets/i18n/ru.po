@@ -405,14 +405,6 @@ msgstr "Поиск по имени или номеру"
 msgid "Search"
 msgstr "Поиск"
 
-#: src/ui/chats.rs:384 src/ui/dialogs.rs:696 src/ui/keys.rs:1253
-msgid "Search chats"
-msgstr "Поиск чатов"
-
-#: src/ui/chats.rs:807
-msgid "More chat filters"
-msgstr "Другие фильтры чатов"
-
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "Нет отмеченных сообщений"

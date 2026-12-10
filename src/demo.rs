@@ -24789,7 +24789,8 @@ mod tests {
                     })
                     .expect("the field publishes its text's place");
                 if text.is_empty() {
-                    let (_, _, hint) = painted_ink(&shapes, "Search chats")
+                    let hint_label = crate::i18n::gettext(app.locale, "Search");
+                    let (_, _, hint) = painted_ink(&shapes, hint_label.as_ref())
                         .into_iter()
                         .find(|(_, _, rect)| pill.contains(rect.center()))
                         .expect("the hint is painted in the field");

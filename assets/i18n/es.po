@@ -404,14 +404,6 @@ msgstr "Buscar nombre o número"
 msgid "Search"
 msgstr "Buscar"
 
-#: src/ui/chats.rs:384 src/ui/dialogs.rs:696 src/ui/keys.rs:1253
-msgid "Search chats"
-msgstr "Buscar chats"
-
-#: src/ui/chats.rs:807
-msgid "More chat filters"
-msgstr "Más filtros de chats"
-
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "No hay mensajes destacados"

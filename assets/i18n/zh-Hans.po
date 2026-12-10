@@ -400,14 +400,6 @@ msgstr "搜索姓名或号码"
 msgid "Search"
 msgstr "搜索"
 
-#: src/ui/chats.rs:384 src/ui/dialogs.rs:696 src/ui/keys.rs:1253
-msgid "Search chats"
-msgstr "搜索聊天"
-
-#: src/ui/chats.rs:807
-msgid "More chat filters"
-msgstr "更多聊天筛选条件"
-
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "没有已加星标的消息"

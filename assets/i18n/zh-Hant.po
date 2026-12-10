@@ -399,14 +399,6 @@ msgstr "搜尋名稱或號碼"
 msgid "Search"
 msgstr "搜尋"
 
-#: src/ui/chats.rs:384 src/ui/dialogs.rs:696 src/ui/keys.rs:1253
-msgid "Search chats"
-msgstr "搜尋聊天"
-
-#: src/ui/chats.rs:807
-msgid "More chat filters"
-msgstr "更多聊天篩選條件"
-
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "沒有已加星號的訊息"

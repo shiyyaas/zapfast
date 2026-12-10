@@ -4810,13 +4810,10 @@ msgstr "Szybkość odtwarzania. Kliknij prawym przyciskiem, aby zobaczyć wszyst
 msgid "Discard"
 msgstr "Odrzuć"
 
-#: src/ui/chats.rs:384 src/ui/dialogs.rs:696 src/ui/keys.rs:1253
+# Translated ahead of the template
+#: src/ui/dialogs.rs:696 src/ui/keys.rs:1176
 msgid "Search chats"
 msgstr "Szukaj czatów"
-
-#: src/ui/chats.rs:807
-msgid "More chat filters"
-msgstr "Więcej filtrów czatów"
 
 # Translated ahead of the template
 #: src/ui/dialogs.rs:805
