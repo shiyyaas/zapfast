@@ -406,6 +406,10 @@ msgstr "Ara"
 msgid "Search chats"
 msgstr "Sohbetleri ara"
 
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Daha fazla sohbet filtresi"
+
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "Yıldızlı mesaj yok"

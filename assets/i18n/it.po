@@ -407,6 +407,10 @@ msgstr "Cerca"
 msgid "Search chats"
 msgstr "Cerca chat"
 
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Altri filtri per le chat"
+
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "Nessun messaggio contrassegnato"

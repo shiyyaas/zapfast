@@ -400,6 +400,10 @@ msgstr "Goleki"
 msgid "Search chats"
 msgstr "Goleki obrolan"
 
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Filter obrolan liyane"
+
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "Ora ana pesen sing dibintangi"

@@ -781,7 +781,12 @@ fn filter_chips(app: &mut App, ui: &mut egui::Ui) {
         ui.spacing_mut().item_spacing.x = GAP;
         for (filter, label, count) in visible {
             let selected = active == Some(filter);
-            let chip = widgets::unread_chip(ui, locale, &palette, None, &label, count, selected)
+            let id = filter_chip_id(filter);
+            let chip = ui
+                .scope_builder(egui::UiBuilder::new().scope_id(id.with("scope")), |ui| {
+                    widgets::unread_chip(ui, locale, &palette, None, &label, count, selected)
+                })
+                .inner
                 .tab_stop(match filter {
                     ChatFilter::All => Stop::All,
                     ChatFilter::Unread => Stop::Unread,
@@ -790,7 +795,7 @@ fn filter_chips(app: &mut App, ui: &mut egui::Ui) {
                     _ => unreachable!("secondary filters are in the overflow"),
                 });
             ui.ctx()
-                .data_mut(|data| data.insert_temp(filter_chip_id(filter), chip.rect));
+                .data_mut(|data| data.insert_temp(id, chip.rect));
             if chip.clicked() {
                 app.actions.push(Action::SetChatFilter(if selected {
                     ChatFilter::All
@@ -800,8 +805,9 @@ fn filter_chips(app: &mut App, ui: &mut egui::Ui) {
             }
         }
         let title = crate::i18n::gettext(locale, "More chat filters");
-        let (rect, button) = ui.allocate_exact_size(vec2(OVERFLOW_WIDTH, 28.0), Sense::click());
-        let button = button
+        let (_, rect) = ui.allocate_space(vec2(OVERFLOW_WIDTH, 28.0));
+        let button = ui
+            .interact(rect, egui::Id::unique("more-chat-filters"), Sense::click())
             .on_hover_text(title.as_ref())
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .tab_stop(Stop::MoreFilters);
@@ -3790,6 +3796,33 @@ mod tests {
             app.settings.sidebar_width
         );
         assert!(!app.actions.contains(&Action::SettingsChanged));
+    }
+
+    #[test]
+    fn more_filters_keeps_keyboard_focus_when_chips_reflow() {
+        let (_directory, mut app, _ids, ctx) = rail_app(3);
+        let mut frame = |width| {
+            let _ = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(width, 400.0))),
+                    ..Default::default()
+                },
+                |ui| filter_chips(&mut app, ui),
+            );
+        };
+
+        frame(110.0);
+        let more = egui::Id::unique("more-chat-filters");
+        let groups = filter_chip_id(ChatFilter::Groups);
+        assert!(ctx.data(|data| data.get_temp::<Rect>(groups)).is_none());
+        ctx.memory_mut(|memory| memory.request_focus(more));
+
+        frame(520.0);
+        assert!(ctx.data(|data| data.get_temp::<Rect>(groups)).is_some());
+        assert!(ctx.memory(|memory| memory.has_focus(more)));
+
+        frame(110.0);
+        assert!(ctx.memory(|memory| memory.has_focus(more)));
     }
 
     #[test]

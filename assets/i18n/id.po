@@ -408,6 +408,10 @@ msgstr "Cari"
 msgid "Search chats"
 msgstr "Cari chat"
 
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Filter chat lainnya"
+
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "Tidak ada pesan berbintang"

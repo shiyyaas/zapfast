@@ -403,6 +403,10 @@ msgstr "搜尋"
 msgid "Search chats"
 msgstr "搜尋聊天"
 
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "更多聊天篩選條件"
+
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "沒有已加星號的訊息"

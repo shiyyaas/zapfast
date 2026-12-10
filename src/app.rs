@@ -7004,8 +7004,8 @@ impl App {
         }
     }
 
-    fn pane_origin(&self, ctx: &egui::Context) -> Option<egui::Id> {
-        if self.chat_search_visible() || self.info_visible() {
+    fn pane_origin(&self, ctx: &egui::Context, already_open: bool) -> Option<egui::Id> {
+        if already_open {
             self.pane_return_focus
         } else {
             ctx.memory(|memory| memory.focused())
@@ -10481,10 +10481,14 @@ impl App {
                     self.search_due = Some(Instant::now() + SEARCH_DELAY);
                 }
             }
-            Action::OpenChatSearch => self.open_chat_search(self.pane_origin(ctx)),
-            Action::OpenChatSearchFromMenu(launcher) => self.open_chat_search(Some(launcher)),
-            Action::OpenInfo(chat) => self.open_info(chat, self.pane_origin(ctx)),
-            Action::OpenInfoFromMenu(chat, launcher) => self.open_info(chat, Some(launcher)),
+            Action::OpenChatSearch => {
+                self.open_chat_search(self.pane_origin(ctx, self.chat_search_visible()));
+            }
+            Action::OpenChatSearchFrom(launcher) => self.open_chat_search(Some(launcher)),
+            Action::OpenInfo(chat) => {
+                self.open_info(chat, self.pane_origin(ctx, self.info_visible()));
+            }
+            Action::OpenInfoFrom(chat, launcher) => self.open_info(chat, Some(launcher)),
             Action::CloseInfo => {
                 let origin = self.pane_return_focus;
                 self.close_info();
@@ -25797,9 +25801,9 @@ mod tests {
         let launcher = egui::Id::new("more");
         let menu_row = egui::Id::new("menu-row");
         for (open, close) in [
-            (Action::OpenChatSearchFromMenu(launcher), Action::CloseChatSearch),
+            (Action::OpenChatSearchFrom(launcher), Action::CloseChatSearch),
             (
-                Action::OpenInfoFromMenu(chat.clone(), launcher),
+                Action::OpenInfoFrom(chat.clone(), launcher),
                 Action::CloseInfo,
             ),
         ] {
@@ -25815,6 +25819,28 @@ mod tests {
                 assert!(ui.ctx().memory(|memory| memory.has_focus(launcher)));
             });
         }
+    }
+
+    #[test]
+    fn switching_panes_uses_the_new_launcher() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        let chat: ChatId = "1@s.whatsapp.net".into();
+        app.chats.push(Chat::new(chat.clone(), "Ada".into()));
+        app.apply(Action::OpenChat(chat.clone()), &ctx);
+
+        let search = egui::Id::new("header-search");
+        let info = egui::Id::new("header-info");
+        app.apply(Action::OpenChatSearchFrom(search), &ctx);
+        app.apply(Action::OpenInfoFrom(chat.clone(), info), &ctx);
+        app.apply(Action::CloseInfo, &ctx);
+        assert_eq!(app.pane_focus_pending, Some(info));
+
+        app.apply(Action::OpenInfoFrom(chat, info), &ctx);
+        app.apply(Action::OpenChatSearchFrom(search), &ctx);
+        app.apply(Action::OpenChatSearch, &ctx);
+        app.apply(Action::CloseChatSearch, &ctx);
+        assert_eq!(app.pane_focus_pending, Some(search));
     }
 
     #[test]

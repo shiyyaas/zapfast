@@ -406,6 +406,10 @@ msgstr "Zoeken"
 msgid "Search chats"
 msgstr "Chats zoeken"
 
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Meer chatfilters"
+
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "Geen berichten met ster"

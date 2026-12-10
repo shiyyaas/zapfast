@@ -4814,6 +4814,10 @@ msgstr "Odrzuć"
 msgid "Search chats"
 msgstr "Szukaj czatów"
 
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Więcej filtrów czatów"
+
 # Translated ahead of the template
 #: src/ui/dialogs.rs:805
 msgid "No writable chats found"
