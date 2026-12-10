@@ -4811,7 +4811,7 @@ msgid "Discard"
 msgstr "Odrzuć"
 
 # Translated ahead of the template
-#: src/ui/dialogs.rs:696 src/ui/keys.rs:1176
+#: src/ui/dialogs.rs:696 src/ui/keys.rs:1253
 msgid "Search chats"
 msgstr "Szukaj czatów"
 
