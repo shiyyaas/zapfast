@@ -4124,3 +4124,8 @@ msgstr "Invio invia"
 
 #~ msgid "Next pinned message"
 #~ msgstr "Messaggio fissato successivo"
+
+# Translated ahead of the template
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Altri filtri per le chat"

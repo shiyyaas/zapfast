@@ -567,6 +567,8 @@ pub struct App {
     pub chat_search_calendar: bool,
     /// Whether the pane's field should take focus.
     pub focus_chat_search: bool,
+    pane_return_focus: Option<egui::Id>,
+    pane_focus_pending: Option<egui::Id>,
     /// The info panel beside the conversation, when open.
     pub info: Option<InfoPanel>,
     /// The listing of the panel's chat, once the worker has answered.
@@ -1696,6 +1698,8 @@ impl App {
             chat_search_month: crate::util::today(),
             chat_search_calendar: false,
             focus_chat_search: false,
+            pane_return_focus: None,
+            pane_focus_pending: None,
             locked_folder: false,
             chat_lock_session: None,
             chat_lock_entry: String::new(),
@@ -5965,12 +5969,14 @@ impl App {
 
     /// Opens the search pane beside the open chat, or focuses its field when
     /// it is already open.
-    fn open_chat_search(&mut self) {
+    fn open_chat_search(&mut self, origin: Option<egui::Id>) {
         if self.open_chat.is_none() || !self.chat_view() {
+            self.pane_return_focus = None;
             return;
         }
         // The pane takes the info panel's place beside the chat.
         self.close_info();
+        self.pane_return_focus = origin;
         if !self.chat_search_open {
             self.chat_search_open = true;
             self.chat_search_month = crate::util::today();
@@ -5989,11 +5995,13 @@ impl App {
     /// Opens the info panel on a chat's overview, in the search pane's
     /// place. The listing is asked for once per chat shown; opening the
     /// same chat again only returns to the overview.
-    fn open_info(&mut self, chat: ChatId) {
+    fn open_info(&mut self, chat: ChatId, origin: Option<egui::Id>) {
         if self.open_chat.is_none() || !self.chat_view() {
+            self.pane_return_focus = None;
             return;
         }
         self.close_chat_search();
+        self.pane_return_focus = origin;
         self.contact_edit = None;
         self.group_name_edit = None;
         self.group_description_edit = None;
@@ -6033,6 +6041,8 @@ impl App {
     }
 
     fn close_info(&mut self) {
+        self.pane_return_focus = None;
+        self.pane_focus_pending = None;
         // A profile picture was opened from the panel, and goes with it: a
         // locked chat's picture is not left on screen once its panel may no
         // longer show.
@@ -6182,6 +6192,8 @@ impl App {
     }
 
     fn close_chat_search(&mut self) {
+        self.pane_return_focus = None;
+        self.pane_focus_pending = None;
         self.chat_search_open = false;
         self.chat_search.clear();
         self.chat_search_hits.clear();
@@ -6989,6 +7001,41 @@ impl App {
         if self.account().settings.last_chat.as_deref() != Some(id.as_str()) {
             self.account_mut().settings.last_chat = Some(id);
             self.account_mut().mark_settings_dirty();
+        }
+    }
+
+    fn pane_origin(&self, ctx: &egui::Context, already_open: bool) -> Option<egui::Id> {
+        if already_open {
+            self.pane_return_focus
+        } else {
+            ctx.memory(|memory| memory.focused())
+        }
+    }
+
+    fn schedule_pane_focus(&mut self, ctx: &egui::Context, origin: Option<egui::Id>) {
+        if let Some(id) = origin {
+            // The pane may have folded its launcher into the thread menu.
+            // Check for the widget after the expanded header is drawn again.
+            self.pane_focus_pending = Some(id);
+            ctx.request_repaint();
+        } else {
+            self.refocus_composer(ctx);
+        }
+    }
+
+    fn restore_pane_focus(&mut self, ctx: &egui::Context) {
+        let Some(id) = self.pane_focus_pending.take() else {
+            return;
+        };
+        if ctx
+            .read_response(id)
+            .is_some_and(|response| response.enabled() && response.sense.is_focusable())
+        {
+            self.focus_composer = false;
+            ctx.memory_mut(|memory| memory.request_focus(id));
+        } else {
+            self.refocus_composer(ctx);
+            ctx.request_repaint();
         }
     }
 
@@ -10434,11 +10481,18 @@ impl App {
                     self.search_due = Some(Instant::now() + SEARCH_DELAY);
                 }
             }
-            Action::OpenChatSearch => self.open_chat_search(),
-            Action::OpenInfo(chat) => self.open_info(chat),
+            Action::OpenChatSearch => {
+                self.open_chat_search(self.pane_origin(ctx, self.chat_search_visible()));
+            }
+            Action::OpenChatSearchFrom(launcher) => self.open_chat_search(Some(launcher)),
+            Action::OpenInfo(chat) => {
+                self.open_info(chat, self.pane_origin(ctx, self.info_visible()));
+            }
+            Action::OpenInfoFrom(chat, launcher) => self.open_info(chat, Some(launcher)),
             Action::CloseInfo => {
+                let origin = self.pane_return_focus;
                 self.close_info();
-                self.refocus_composer(ctx);
+                self.schedule_pane_focus(ctx, origin);
             }
             Action::ShowInfo(view) => {
                 if let Some(info) = self.info.as_mut() {
@@ -10457,8 +10511,9 @@ impl App {
             Action::RetryInfoMedia => self.request_info_media(),
             Action::CloseContactEdit => self.contact_edit = None,
             Action::CloseChatSearch => {
+                let origin = self.pane_return_focus;
                 self.close_chat_search();
-                self.refocus_composer(ctx);
+                self.schedule_pane_focus(ctx, origin);
             }
             Action::ChatSearch(query) => {
                 self.chat_search = query;
@@ -12439,6 +12494,7 @@ impl App {
         }
         self.refresh_all_unread();
         crate::ui::show(self, ui);
+        self.restore_pane_focus(ctx);
         self.apply_actions(ctx);
         // After the view and its actions, so a change this frame starts the
         // pause from now. Nobody types behind the lock screen.
@@ -25732,6 +25788,59 @@ mod tests {
         assert!(app.chat_search_hits.is_empty());
         assert!(!app.chat_search_pending);
         assert_eq!(app.chat_search_range(), (None, None));
+    }
+
+    #[test]
+    fn closing_panes_opened_from_the_header_menu_restores_focus_to_more() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        let chat: ChatId = "1@s.whatsapp.net".into();
+        app.chats.push(Chat::new(chat.clone(), "Ada".into()));
+        app.apply(Action::OpenChat(chat.clone()), &ctx);
+
+        let launcher = egui::Id::new("more");
+        let menu_row = egui::Id::new("menu-row");
+        for (open, close) in [
+            (Action::OpenChatSearchFrom(launcher), Action::CloseChatSearch),
+            (
+                Action::OpenInfoFrom(chat.clone(), launcher),
+                Action::CloseInfo,
+            ),
+        ] {
+            ctx.memory_mut(|memory| memory.request_focus(menu_row));
+            app.apply(open, &ctx);
+            assert!(app.chat_search_visible() || app.info_visible());
+            app.apply(close, &ctx);
+
+            // The launcher is drawn again after the popup and pane close.
+            let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+                ui.interact(ui.max_rect(), launcher, egui::Sense::click());
+                app.restore_pane_focus(ui.ctx());
+                assert!(ui.ctx().memory(|memory| memory.has_focus(launcher)));
+            });
+        }
+    }
+
+    #[test]
+    fn switching_panes_uses_the_new_launcher() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        let chat: ChatId = "1@s.whatsapp.net".into();
+        app.chats.push(Chat::new(chat.clone(), "Ada".into()));
+        app.apply(Action::OpenChat(chat.clone()), &ctx);
+
+        let search = egui::Id::new("header-search");
+        let info = egui::Id::new("header-info");
+        app.apply(Action::OpenChatSearchFrom(search), &ctx);
+        app.apply(Action::OpenInfoFrom(chat.clone(), info), &ctx);
+        app.apply(Action::CloseInfo, &ctx);
+        assert_eq!(app.pane_focus_pending, Some(info));
+
+        app.apply(Action::OpenInfoFrom(chat, info), &ctx);
+        app.apply(Action::OpenChatSearchFrom(search), &ctx);
+        app.apply(Action::OpenChatSearch, &ctx);
+        app.apply(Action::CloseChatSearch, &ctx);
+        assert_eq!(app.pane_focus_pending, Some(search));
     }
 
     #[test]

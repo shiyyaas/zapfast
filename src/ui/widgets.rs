@@ -1691,6 +1691,37 @@ pub fn unread_chip(
     chip
 }
 
+pub(super) fn unread_chip_width(ui: &Ui, label: &str, count: usize) -> f32 {
+    let (label, number) = chip_text(ui, label, count);
+    chip_width(&label, number.as_deref())
+}
+
+fn chip_text(
+    ui: &Ui,
+    label: &str,
+    count: usize,
+) -> (
+    std::sync::Arc<egui::Galley>,
+    Option<std::sync::Arc<egui::Galley>>,
+) {
+    let painter = ui.painter();
+    let label = painter.layout_no_wrap(label.to_owned(), theme::medium(12.5), Color32::PLACEHOLDER);
+    let number = (count > 0).then(|| {
+        painter.layout_no_wrap(
+            count.to_string(),
+            theme::regular(11.5),
+            Color32::PLACEHOLDER,
+        )
+    });
+    (label, number)
+}
+
+const CHIP_CONTENT_GAP: f32 = 5.0;
+
+fn chip_width(label: &egui::Galley, number: Option<&egui::Galley>) -> f32 {
+    18.0 + label.size().x + number.map_or(0.0, |number| CHIP_CONTENT_GAP + number.size().x)
+}
+
 /// The pill both chips above are drawn with, led by a coloured dot when a
 /// filter has one. It only draws: each chip says what a screen reader reads.
 fn dotted_chip(
@@ -1706,15 +1737,11 @@ fn dotted_chip(
     } else {
         palette.secondary
     };
-    let painter = ui.painter();
-    let text = painter.layout_no_wrap(label.to_owned(), theme::medium(12.5), color);
-    let number =
-        (count > 0).then(|| painter.layout_no_wrap(count.to_string(), theme::regular(11.5), color));
-    let gap = 5.0;
+    let (text, number) = chip_text(ui, label, count);
+    let gap = CHIP_CONTENT_GAP;
     let dot_width = if dot.is_some() { 8.0 + gap } else { 0.0 };
-    let width =
-        dot_width + text.size().x + number.as_ref().map_or(0.0, |number| gap + number.size().x);
-    let (rect, response) = ui.allocate_exact_size(vec2(width + 18.0, 28.0), Sense::click());
+    let width = dot_width + chip_width(&text, number.as_deref());
+    let (rect, response) = ui.allocate_exact_size(vec2(width, 28.0), Sense::click());
     theme::reveal_focus(&response);
     theme::focus_outline(ui, response.id, rect, rect.height() / 2.0);
     if ui.is_rect_visible(rect) {

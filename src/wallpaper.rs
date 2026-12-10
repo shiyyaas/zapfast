@@ -74,7 +74,7 @@ pub fn paint_rect(ui: &egui::Ui, rect: Rect, look: &Look) {
         return;
     }
 
-    let line = doodle_ink(look.color);
+    let line = doodle_ink(look.color).gamma_multiply(0.60);
     let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
     let origin = pos2(0.0, 0.0);
     let first_x = origin.x + (rect.left() - origin.x).div_euclid(tile.x) * tile.x;

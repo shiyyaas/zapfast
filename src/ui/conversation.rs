@@ -638,8 +638,13 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                         Sense::click(),
                     )
                     .on_hover_cursor(egui::CursorIcon::PointingHand);
+                block.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &title)
+                });
+                theme::focus_outline(ui, block.id, block.rect, 8.0);
                 if block.clicked() {
-                    app.actions.push(Action::OpenInfo(chat.id.clone()));
+                    app.actions
+                        .push(Action::OpenInfoFrom(chat.id.clone(), block.id));
                 }
                 // The item and the width that has to hold it are measured from
                 // the same localized label: a translation wider than the
@@ -702,7 +707,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                                     app.actions.push(if app.chat_search_open {
                                         Action::CloseChatSearch
                                     } else {
-                                        Action::OpenChatSearch
+                                        Action::OpenChatSearchFrom(more.id)
                                     });
                                 }
                                 if callable(chat, app.me.as_deref()) {
@@ -733,7 +738,8 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                                 ui.separator();
                             }
                             if super::menu::item(ui, Some(Icon::Info), info_label.as_ref()) {
-                                app.actions.push(Action::OpenInfo(chat.id.clone()));
+                                app.actions
+                                    .push(Action::OpenInfoFrom(chat.id.clone(), more.id));
                             }
                             if super::menu::item(
                                 ui,
@@ -897,7 +903,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                             app.actions.push(if searching {
                                 Action::CloseChatSearch
                             } else {
-                                Action::OpenChatSearch
+                                Action::OpenChatSearchFrom(search.id)
                             });
                         }
                         if let Some(ref comm) = community {

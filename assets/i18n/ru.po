@@ -4148,3 +4148,8 @@ msgstr "Enter отправляет"
 
 #~ msgid "Next pinned message"
 #~ msgstr "Следующее закреплённое сообщение"
+
+# Translated ahead of the template
+#: src/ui/chats.rs:807
+msgid "More chat filters"
+msgstr "Другие фильтры чатов"

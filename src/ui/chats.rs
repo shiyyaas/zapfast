@@ -741,85 +741,142 @@ fn filter_chips(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let locale = app.locale;
     ui.add_space(8.0);
-    let output = widgets::chip_scroll_row(ui, "chat-filters", |ui| {
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing = vec2(4.0, 6.0);
-            for filter in ChatFilter::EVERY {
-                let count = match filter {
-                    ChatFilter::All => 0,
-                    _ => app.unread_chats(filter),
-                };
-                let selected = !app.locked_folder_open()
-                    && !app.show_archived
-                    && app.label_filter.is_none()
-                    && app.chat_filter == filter;
-                let chip = widgets::unread_chip(
-                    ui,
-                    app.locale,
-                    &palette,
-                    None,
-                    filter.label(app.locale).as_ref(),
-                    count,
-                    selected,
-                )
+    const PRIMARY: [ChatFilter; 4] = [
+        ChatFilter::All,
+        ChatFilter::Unread,
+        ChatFilter::Favorites,
+        ChatFilter::Groups,
+    ];
+    const GAP: f32 = 3.0;
+    const OVERFLOW_WIDTH: f32 = 28.0;
+    let active = if !app.locked_folder_open() && !app.show_archived && app.label_filter.is_none() {
+        Some(app.chat_filter)
+    } else {
+        None
+    };
+    let mut room = ui.available_width() - OVERFLOW_WIDTH - GAP;
+    let mut visible = Vec::with_capacity(PRIMARY.len());
+    for filter in PRIMARY {
+        let label = filter.label(locale);
+        // The Unread chip carries the inbox count; the other filters use
+        // their names so they fit without competing with row-level badges.
+        let count = if filter == ChatFilter::Unread {
+            app.unread_chats(filter)
+        } else {
+            0
+        };
+        let width = widgets::unread_chip_width(ui, &label, count);
+        if width > room {
+            break;
+        }
+        room -= width + GAP;
+        visible.push((filter, label, count));
+    }
+    let hidden = ChatFilter::EVERY
+        .into_iter()
+        .filter(|filter| visible.iter().all(|(shown, _, _)| shown != filter))
+        .collect::<Vec<_>>();
+    let hidden_active = active.filter(|filter| hidden.contains(filter));
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = GAP;
+        for (filter, label, count) in visible {
+            let selected = active == Some(filter);
+            let id = filter_chip_id(filter);
+            let chip = ui
+                .scope_builder(egui::UiBuilder::new().scope_id(id.with("scope")), |ui| {
+                    widgets::unread_chip(ui, locale, &palette, None, &label, count, selected)
+                })
+                .inner
                 .tab_stop(match filter {
                     ChatFilter::All => Stop::All,
                     ChatFilter::Unread => Stop::Unread,
-                    ChatFilter::Private => Stop::Private,
                     ChatFilter::Favorites => Stop::Favorites,
                     ChatFilter::Groups => Stop::Groups,
-                    ChatFilter::Channels => Stop::Channels,
+                    _ => unreachable!("secondary filters are in the overflow"),
                 });
-                // Store the chip rect for interaction tests.
-                ui.ctx()
-                    .data_mut(|data| data.insert_temp(filter_chip_id(filter), chip.rect));
-                let chip = if filter == ChatFilter::Channels {
-                    let now = crate::util::now();
-                    let all_muted = app
-                        .chats
-                        .iter()
-                        .filter(|chat| chat.is_channel())
-                        .all(|chat| chat.muted(now));
-                    fastframe_ui::Menu::new().show_context(&chip, |ui| {
-                        let (icon, label) = if all_muted {
-                            (
-                                Icon::Bell,
-                                crate::i18n::gettext(locale, "Unmute all channels"),
-                            )
-                        } else {
-                            (
-                                Icon::BellOff,
-                                crate::i18n::gettext(locale, "Mute all channels"),
-                            )
-                        };
-                        if super::menu::item(ui, Some(icon), &label) {
-                            app.actions.push(Action::MuteAllChannels(!all_muted));
-                            ui.close();
-                        }
-                    });
-                    chip
+            ui.ctx()
+                .data_mut(|data| data.insert_temp(id, chip.rect));
+            if chip.clicked() {
+                app.actions.push(Action::SetChatFilter(if selected {
+                    ChatFilter::All
                 } else {
-                    chip
-                };
-                if chip.clicked() {
-                    // A second click on the active chip returns to every chat.
-                    let next = if selected { ChatFilter::All } else { filter };
-                    app.actions.push(Action::SetChatFilter(next));
+                    filter
+                }));
+            }
+        }
+        let title = crate::i18n::gettext(locale, "More chat filters");
+        let (_, rect) = ui.allocate_space(vec2(OVERFLOW_WIDTH, 28.0));
+        let button = ui
+            .interact(rect, egui::Id::unique("more-chat-filters"), Sense::click())
+            .on_hover_text(title.as_ref())
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .tab_stop(Stop::MoreFilters);
+        button.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), title.as_ref())
+        });
+        if hidden_active.is_some() || button.hovered() {
+            ui.painter().rect_filled(rect, 14.0, palette.surface);
+        }
+        theme::paint_icon(ui, Icon::Ellipsis, rect, 16.0, palette.secondary);
+        theme::focus_outline(ui, button.id, rect, 14.0);
+        fastframe_ui::Menu::new().show(&button, |menu| {
+            for filter in hidden {
+                let selected = active == Some(filter);
+                if super::menu::item(menu, selected.then_some(Icon::Check), &filter.label(locale)) {
+                    app.actions.push(Action::SetChatFilter(if selected {
+                        ChatFilter::All
+                    } else {
+                        filter
+                    }));
+                    menu.close();
                 }
             }
-            ui.add_space(4.0);
-        })
+            if app.archived_count() > 0
+                && !app.show_archived
+                && super::menu::item(
+                    menu,
+                    Some(Icon::Archive),
+                    &crate::i18n::gettext(locale, "Archived"),
+                )
+            {
+                app.actions
+                    .extend(super::rail::Destination::Archived.actions(app));
+                menu.close();
+            }
+            if app.chats.iter().any(|chat| chat.is_channel()) {
+                let now = crate::util::now();
+                let all_muted = app
+                    .chats
+                    .iter()
+                    .filter(|chat| chat.is_channel())
+                    .all(|chat| chat.muted(now));
+                let (icon, label) = if all_muted {
+                    (
+                        Icon::Bell,
+                        crate::i18n::gettext(locale, "Unmute all channels"),
+                    )
+                } else {
+                    (
+                        Icon::BellOff,
+                        crate::i18n::gettext(locale, "Mute all channels"),
+                    )
+                };
+                if super::menu::item(menu, Some(icon), &label) {
+                    app.actions.push(Action::MuteAllChannels(!all_muted));
+                    menu.close();
+                }
+            }
+        });
     });
-    // Chips cut off at the edge fade into the panel, which says the row
-    // scrolls on.
-    let hidden =
-        output.content_size.x - output.state.clamped_offset().x - output.inner_rect.width();
-    if hidden > 0.5 {
-        // A translucent sidebar would show the fade as a band; the chips
-        // are only cut there.
-        if !palette.vibrant() {
-            widgets::fade_right(ui, output.inner_rect, CHIP_FADE, palette.panel);
-        }
+    if let Some(filter) = hidden_active {
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(filter.label(locale).as_ref())
+                    .font(theme::medium(12.5))
+                    .color(palette.accent),
+            )
+            .truncate(),
+        );
     }
     labels::chip_row(app, ui, &palette);
 }
@@ -3420,7 +3477,7 @@ mod tests {
     /// Both chip rows overflow in a narrow window (#444). Neither draws a
     /// scroll bar, at rest or hovered: a plain vertical wheel scrolls the row.
     #[test]
-    fn narrow_chip_rows_draw_no_scroll_bar_and_follow_the_wheel() {
+    fn filters_stay_fixed_and_only_labels_follow_the_wheel() {
         let directory = tempfile::tempdir().unwrap();
         let (mut app, _events) =
             App::headless(AppDirs::under(directory.path()), Settings::default());
@@ -3434,7 +3491,7 @@ mod tests {
             .collect();
         let ctx = egui::Context::default();
         app.attach(&ctx);
-        // Narrow enough that both rows scroll.
+        // The label row scrolls, while the filter row uses its overflow menu.
         let mut frame = |events| {
             let mut output = ctx.run_ui(
                 egui::RawInput {
@@ -3452,9 +3509,10 @@ mod tests {
             ctx.data(|data| data.get_temp::<Rect>(filter_chip_id(ChatFilter::All)))
                 .expect("the filter chips are drawn")
         };
-        let first_label = ctx
-            .data(|data| data.get_temp::<Rect>(super::labels::chip_id("0")))
-            .expect("the first label chip is drawn");
+        let first_label = |ctx: &egui::Context| {
+            ctx.data(|data| data.get_temp::<Rect>(super::labels::chip_id("0")))
+                .expect("the first label chip is drawn")
+        };
 
         /// Collects every visible thin rectangle in `shape` into `bars`. A
         /// scroll bar is a thin rectangle; chips are taller.
@@ -3492,7 +3550,7 @@ mod tests {
             "the chip rows show bars at rest: {resting:?}"
         );
 
-        for pointer in [all(&ctx).center(), first_label.center()] {
+        for pointer in [all(&ctx).center(), first_label(&ctx).center()] {
             let mut shapes = Vec::new();
             for _ in 0..5 {
                 shapes = frame(vec![egui::Event::PointerMoved(pointer)]);
@@ -3501,25 +3559,24 @@ mod tests {
             assert!(shown.is_empty(), "a hovered chip row drew {shown:?}");
         }
 
-        let before = all(&ctx).left();
-        // The middle of the row.
-        let pointer = egui::pos2(110.0, all(&ctx).center().y);
-        frame(vec![
-            egui::Event::PointerMoved(pointer),
-            egui::Event::MouseWheel {
-                unit: egui::MouseWheelUnit::Point,
-                delta: vec2(0.0, -60.0),
-                modifiers: egui::Modifiers::NONE,
-                phase: egui::TouchPhase::Move,
-                source: egui::MouseWheelSource::Unknown,
-            },
-        ]);
-        frame(vec![egui::Event::PointerMoved(pointer)]);
-        assert!(
-            all(&ctx).left() < before - 1.0,
-            "a vertical wheel left the filter chips at {before}, now {}",
-            all(&ctx).left()
-        );
+        let filter_before = all(&ctx);
+        let label_before = first_label(&ctx);
+        for y in [filter_before.center().y, label_before.center().y] {
+            let pointer = egui::pos2(110.0, y);
+            frame(vec![
+                egui::Event::PointerMoved(pointer),
+                egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: vec2(0.0, -60.0),
+                    modifiers: egui::Modifiers::NONE,
+                    phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Unknown,
+                },
+            ]);
+            frame(vec![egui::Event::PointerMoved(pointer)]);
+            assert_eq!(all(&ctx), filter_before, "filters never scroll");
+        }
+        assert!(first_label(&ctx).left() < label_before.left() - 1.0);
     }
 
     /// An app with `count` chats, newest first, and a context to draw it in.
@@ -3739,6 +3796,33 @@ mod tests {
             app.settings.sidebar_width
         );
         assert!(!app.actions.contains(&Action::SettingsChanged));
+    }
+
+    #[test]
+    fn more_filters_keeps_keyboard_focus_when_chips_reflow() {
+        let (_directory, mut app, _ids, ctx) = rail_app(3);
+        let mut frame = |width| {
+            let _ = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(width, 400.0))),
+                    ..Default::default()
+                },
+                |ui| filter_chips(&mut app, ui),
+            );
+        };
+
+        frame(110.0);
+        let more = egui::Id::unique("more-chat-filters");
+        let groups = filter_chip_id(ChatFilter::Groups);
+        assert!(ctx.data(|data| data.get_temp::<Rect>(groups)).is_none());
+        ctx.memory_mut(|memory| memory.request_focus(more));
+
+        frame(520.0);
+        assert!(ctx.data(|data| data.get_temp::<Rect>(groups)).is_some());
+        assert!(ctx.memory(|memory| memory.has_focus(more)));
+
+        frame(110.0);
+        assert!(ctx.memory(|memory| memory.has_focus(more)));
     }
 
     #[test]
