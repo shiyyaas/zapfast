@@ -1,0 +1,26 @@
+name: Windows preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/windows-preview.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ed05708f2fb5deb7ddef4e128f97ffcdd2c49eb6
+          persist-credentials: false
+      - run: cargo build --locked --release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: zapfast-windows-x64
+          path: target/release/zapfast.exe
+          if-no-files-found: error
