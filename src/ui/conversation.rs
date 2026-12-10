@@ -689,7 +689,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                     let clear_label = crate::i18n::gettext(app.locale, "Clear chat");
                     let copy_number_label = crate::i18n::gettext(app.locale, "Copy number");
                     let close_label = crate::i18n::gettext(app.locale, "Close chat");
-                    let search_label = crate::i18n::gettext(app.locale, "Search in chat");
+                    let search_label = crate::i18n::gettext(app.locale, "Search messages");
                     let voice_call_label = crate::i18n::gettext(app.locale, "Voice call");
                     let video_call_label = crate::i18n::gettext(app.locale, "Video call");
                     // Demo/test: hold this menu open for a screenshot.
@@ -706,7 +706,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                                     app.actions.push(if app.chat_search_open {
                                         Action::CloseChatSearch
                                     } else {
-                                        Action::OpenChatSearch
+                                        Action::OpenChatSearchFromMenu(more.id)
                                     });
                                 }
                                 if callable(chat, app.me.as_deref()) {
@@ -737,7 +737,8 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                                 ui.separator();
                             }
                             if super::menu::item(ui, Some(Icon::Info), info_label.as_ref()) {
-                                app.actions.push(Action::OpenInfo(chat.id.clone()));
+                                app.actions
+                                    .push(Action::OpenInfoFromMenu(chat.id.clone(), more.id));
                             }
                             if super::menu::item(
                                 ui,
@@ -873,7 +874,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                     if !folded {
                         let tip = format!(
                             "{} ({})",
-                            crate::i18n::gettext(app.locale, "Search in chat"),
+                            crate::i18n::gettext(app.locale, "Search messages"),
                             super::keys::label("Ctrl+F")
                         );
                         if palette.vibrant() {

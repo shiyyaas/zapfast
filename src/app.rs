@@ -5969,12 +5969,14 @@ impl App {
 
     /// Opens the search pane beside the open chat, or focuses its field when
     /// it is already open.
-    fn open_chat_search(&mut self) {
+    fn open_chat_search(&mut self, origin: Option<egui::Id>) {
         if self.open_chat.is_none() || !self.chat_view() {
+            self.pane_return_focus = None;
             return;
         }
         // The pane takes the info panel's place beside the chat.
         self.close_info();
+        self.pane_return_focus = origin;
         if !self.chat_search_open {
             self.chat_search_open = true;
             self.chat_search_month = crate::util::today();
@@ -5993,11 +5995,13 @@ impl App {
     /// Opens the info panel on a chat's overview, in the search pane's
     /// place. The listing is asked for once per chat shown; opening the
     /// same chat again only returns to the overview.
-    fn open_info(&mut self, chat: ChatId) {
+    fn open_info(&mut self, chat: ChatId, origin: Option<egui::Id>) {
         if self.open_chat.is_none() || !self.chat_view() {
+            self.pane_return_focus = None;
             return;
         }
         self.close_chat_search();
+        self.pane_return_focus = origin;
         self.contact_edit = None;
         self.group_name_edit = None;
         self.group_description_edit = None;
@@ -10477,16 +10481,10 @@ impl App {
                     self.search_due = Some(Instant::now() + SEARCH_DELAY);
                 }
             }
-            Action::OpenChatSearch => {
-                let origin = self.pane_origin(ctx);
-                self.open_chat_search();
-                self.pane_return_focus = origin.filter(|_| self.chat_search_visible());
-            }
-            Action::OpenInfo(chat) => {
-                let origin = self.pane_origin(ctx);
-                self.open_info(chat);
-                self.pane_return_focus = origin.filter(|_| self.info_visible());
-            }
+            Action::OpenChatSearch => self.open_chat_search(self.pane_origin(ctx)),
+            Action::OpenChatSearchFromMenu(launcher) => self.open_chat_search(Some(launcher)),
+            Action::OpenInfo(chat) => self.open_info(chat, self.pane_origin(ctx)),
+            Action::OpenInfoFromMenu(chat, launcher) => self.open_info(chat, Some(launcher)),
             Action::CloseInfo => {
                 let origin = self.pane_return_focus;
                 self.close_info();
@@ -25786,6 +25784,37 @@ mod tests {
         assert!(app.chat_search_hits.is_empty());
         assert!(!app.chat_search_pending);
         assert_eq!(app.chat_search_range(), (None, None));
+    }
+
+    #[test]
+    fn closing_panes_opened_from_the_header_menu_restores_focus_to_more() {
+        let mut app = app();
+        let ctx = egui::Context::default();
+        let chat: ChatId = "1@s.whatsapp.net".into();
+        app.chats.push(Chat::new(chat.clone(), "Ada".into()));
+        app.apply(Action::OpenChat(chat.clone()), &ctx);
+
+        let launcher = egui::Id::new("more");
+        let menu_row = egui::Id::new("menu-row");
+        for (open, close) in [
+            (Action::OpenChatSearchFromMenu(launcher), Action::CloseChatSearch),
+            (
+                Action::OpenInfoFromMenu(chat.clone(), launcher),
+                Action::CloseInfo,
+            ),
+        ] {
+            ctx.memory_mut(|memory| memory.request_focus(menu_row));
+            app.apply(open, &ctx);
+            assert!(app.chat_search_visible() || app.info_visible());
+            app.apply(close, &ctx);
+
+            // The launcher is drawn again after the popup and pane close.
+            let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+                ui.interact(ui.max_rect(), launcher, egui::Sense::click());
+                app.restore_pane_focus(ui.ctx());
+                assert!(ui.ctx().memory(|memory| memory.has_focus(launcher)));
+            });
+        }
     }
 
     #[test]

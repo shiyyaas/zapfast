@@ -403,6 +403,10 @@ msgstr "Cerca nome o numero"
 msgid "Search"
 msgstr "Cerca"
 
+#: src/ui/chats.rs:384 src/ui/dialogs.rs:696 src/ui/keys.rs:1253
+msgid "Search chats"
+msgstr "Cerca chat"
+
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "Nessun messaggio contrassegnato"

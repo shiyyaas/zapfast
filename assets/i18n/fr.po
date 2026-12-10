@@ -404,6 +404,10 @@ msgstr "Rechercher un nom ou un numéro"
 msgid "Search"
 msgstr "Rechercher"
 
+#: src/ui/chats.rs:384 src/ui/dialogs.rs:696 src/ui/keys.rs:1253
+msgid "Search chats"
+msgstr "Rechercher des discussions"
+
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "Aucun message marqué"

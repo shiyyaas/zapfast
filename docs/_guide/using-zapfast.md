@@ -895,8 +895,8 @@ chats), **Channels**, and any filters that do not fit the sidebar. When a
 filter in the menu is active, its name appears below the filter row.
 **Archived** opens the archived chats from the filter menu or the navigation
 rail. With no chat open, Escape goes back to the inbox. Click the active
-filter again, or choose **All**, to see every chat. Search and the archive
-keep their own scope.
+filter again, or choose **All**, to see non-channel chats in the inbox.
+Use **Channels** to see channels. Search and the archive keep their own scope.
 ZapFast remembers the chip or label each account last showed and comes back
 to it at the next start.
 As on the phone, the list leaves out people you have never exchanged a
@@ -1063,7 +1063,7 @@ by a **+** that opens the label manager. Pick a label to list only the chats
 wearing it, channels included. A label is one more chip: picking it lets go of
 **Unread** or **Groups**, and picking one of those lets go of the label. Like
 the other chips, it does not narrow search or the archive. Click the active
-label chip again, or **All**, to see every chat.
+label chip again, or **All**, to see non-channel chats in the inbox.
 
 A thin rail runs down the left of the chat list: **Chats**, **Calls**,
 **Updates** and **Communities** (`Ctrl+Shift+1` to `Ctrl+Shift+4`, Command on

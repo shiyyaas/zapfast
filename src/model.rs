@@ -3030,11 +3030,13 @@ pub enum Action {
     },
     /// Opens the search pane beside the open chat, or focuses its field.
     OpenChatSearch,
+    OpenChatSearchFromMenu(egui::Id),
     /// Closes the pane and drops its query and day.
     CloseChatSearch,
     /// Opens the info panel beside the conversation for a chat or a group
     /// member, on its overview.
     OpenInfo(ChatId),
+    OpenInfoFromMenu(ChatId, egui::Id),
     CloseInfo,
     /// Moves the open info panel between its overview and its media view.
     ShowInfo(InfoView),

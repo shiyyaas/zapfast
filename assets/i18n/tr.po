@@ -402,6 +402,10 @@ msgstr "Ad veya numara ara"
 msgid "Search"
 msgstr "Ara"
 
+#: src/ui/chats.rs:384 src/ui/dialogs.rs:696 src/ui/keys.rs:1253
+msgid "Search chats"
+msgstr "Sohbetleri ara"
+
 #: src/ui/chats.rs:695
 msgid "No starred messages"
 msgstr "Yıldızlı mesaj yok"
