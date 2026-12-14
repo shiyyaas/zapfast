@@ -52,3 +52,19 @@ trusted installation. Older clients that only checked hashes do not gain
 signature protection until upgraded. This is separate from Apple notarization
 and Windows Authenticode. CI-held signing also remains dependent on GitHub and
 the protected workflow, unlike a genuinely offline signing authority.
+
+## Windows preview on the shiyyaas fork
+
+The Windows preview workflow can publish signed prereleases for the built-in
+updater. Add the Ed25519 private PEM as the repository's
+`ZAPFAST_UPDATE_SIGNING_KEY` Actions secret. Add the matching 64-character
+hex public key as the `ZAPFAST_PREVIEW_UPDATE_PUBLIC_KEY` Actions variable.
+Keep a protected backup of the private key. Run **Windows preview** on
+`main` after setting both values.
+
+Install the first versioned `-setup.exe` from the fork's Releases page.
+That version checks the fork's prereleases and verifies the signed checksum
+manifest with the fork's key. Subsequent successful pushes to `main` publish
+newer previews. The workflow tests the installed executable and updater
+marker before publishing. With the public-key variable unset, it publishes
+the existing manual preview installer.

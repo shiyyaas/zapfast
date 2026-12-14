@@ -17,39 +17,81 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 90
+    outputs:
+      version: ${{ steps.preview.outputs.version }}
+      installer: ${{ steps.preview.outputs.installer }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Configure the preview build
+        id: preview
+        shell: pwsh
+        env:
+          PREVIEW_PUBLIC_KEY: ${{ vars.ZAPFAST_PREVIEW_UPDATE_PUBLIC_KEY }}
+        run: |
+          $package = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages |
+            Where-Object name -eq zapfast
+          if (-not $package.version -or $LASTEXITCODE -ne 0) { throw "Could not read ZapFast's version" }
+          $installer = "zapfast-windows-x64-setup.exe"
+          $version = ""
+          if ($env:PREVIEW_PUBLIC_KEY) {
+            if ($env:PREVIEW_PUBLIC_KEY -cnotmatch '\A[0-9a-fA-F]{64}\z') {
+              throw "ZAPFAST_PREVIEW_UPDATE_PUBLIC_KEY must contain exactly 64 hex characters"
+            }
+            $base = ($package.version -split '[-+]')[0]
+            $version = "$base-preview.$env:GITHUB_RUN_NUMBER"
+            "ZAPFAST_PREVIEW_VERSION=$version" >> $env:GITHUB_ENV
+            "ZAPFAST_PREVIEW_UPDATE_PUBLIC_KEY=$env:PREVIEW_PUBLIC_KEY" >> $env:GITHUB_ENV
+            $installer = "zapfast-v$version-x86_64-pc-windows-msvc-setup.exe"
+          }
+          $installerVersion = if ($version) { $version } else { $package.version }
+          "ZAPFAST_INSTALLER_VERSION=$installerVersion" >> $env:GITHUB_ENV
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "installer=$installer" >> $env:GITHUB_OUTPUT
       - run: cargo build --locked --release --target x86_64-pc-windows-msvc
       - name: Build and test the x64 installer
         shell: pwsh
+        env:
+          INSTALLER_NAME: ${{ steps.preview.outputs.installer }}
         run: |
-          $version = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages |
-            Where-Object name -eq zapfast | Select-Object -ExpandProperty version
-          if (-not $version -or $LASTEXITCODE -ne 0) { throw "Could not read ZapFast's version" }
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
           if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
           $binary = (Resolve-Path target\x86_64-pc-windows-msvc\release\zapfast.exe).Path
           $dist = New-Item -ItemType Directory -Force dist
-          & $iscc /Q "/DVersion=$version" "/DBinary=$binary" "/DOutputDir=$($dist.FullName)" packaging\windows\zapfast-preview.iss
+          $definitions = @(
+            "/DVersion=$env:ZAPFAST_INSTALLER_VERSION"
+            "/DBinary=$binary"
+            "/DOutputDir=$($dist.FullName)"
+          )
+          if ($env:ZAPFAST_PREVIEW_VERSION) { $definitions += "/DSignedPreview" }
+          & $iscc /Q @definitions packaging\windows\zapfast-preview.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
 
-          $setup = Join-Path $dist.FullName zapfast-windows-x64-setup.exe
+          $setup = Join-Path $dist.FullName $env:INSTALLER_NAME
           $install = Join-Path $env:RUNNER_TEMP zapfast-install
           $process = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART `"/DIR=$install`"" -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Setup failed with exit code $($process.ExitCode)" }
-          if ((Get-FileHash (Join-Path $install zapfast.exe)).Hash -ne (Get-FileHash $binary).Hash) {
+          $installed = Join-Path $install zapfast.exe
+          if ((Get-FileHash $installed).Hash -ne (Get-FileHash $binary).Hash) {
             throw "The installed executable does not match the build"
           }
-          $hash = (Get-FileHash $setup).Hash.ToLowerInvariant()
-          "$hash  zapfast-windows-x64-setup.exe" | Set-Content (Join-Path $dist.FullName SHA256SUMS.txt) -Encoding ascii
+          if ($env:ZAPFAST_PREVIEW_VERSION) {
+            $marker = Get-Content (Join-Path $install zapfast-installer.txt) -Raw
+            if ($marker.Trim() -cne "zapfast-installer-v1") { throw "Updater installer marker is missing" }
+            $reported = Join-Path $env:RUNNER_TEMP zapfast-version.txt
+            $process = Start-Process $installed -ArgumentList "--version" -RedirectStandardOutput $reported -Wait -PassThru
+            if ($process.ExitCode -ne 0 -or (Get-Content $reported -Raw).Trim() -cne "zapfast $env:ZAPFAST_PREVIEW_VERSION") {
+              throw "The installed app does not report the update version"
+            }
+          } else {
+            $hash = (Get-FileHash $setup).Hash.ToLowerInvariant()
+            "$hash  $env:INSTALLER_NAME" | Set-Content (Join-Path $dist.FullName SHA256SUMS.txt) -Encoding ascii
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: zapfast-windows-x64
-          path: |
-            dist/zapfast-windows-x64-setup.exe
-            dist/SHA256SUMS.txt
+          path: dist/
           if-no-files-found: error
 
   publish:
@@ -57,25 +99,52 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/download-artifact@v8
         with:
           name: zapfast-windows-x64
           path: dist
+      - uses: ruby/setup-ruby@a0102e0972be65f351c307e2d64b9314a57c8073 # v1
+        if: needs.build.outputs.version != ''
+        with:
+          ruby-version: '4.0'
+      - name: Write the trusted preview public key
+        if: needs.build.outputs.version != ''
+        env:
+          PREVIEW_PUBLIC_KEY: ${{ vars.ZAPFAST_PREVIEW_UPDATE_PUBLIC_KEY }}
+        run: printf '%s\n' "$PREVIEW_PUBLIC_KEY" > preview-public-key.hex
+      - name: Sign and verify the update manifest
+        if: needs.build.outputs.version != ''
+        uses: crmne/native-packages/.github/actions/sign-release@76cc4b13f7d7cb02bfe69d520b90623bfe9c1f51 # v0.16.1
+        with:
+          directory: dist
+          public-key: preview-public-key.hex
+          key-env: ZAPFAST_UPDATE_SIGNING_KEY
+        env:
+          ZAPFAST_UPDATE_SIGNING_KEY: ${{ secrets.ZAPFAST_UPDATE_SIGNING_KEY }}
       - name: Publish the Windows preview
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PREVIEW_VERSION: ${{ needs.build.outputs.version }}
+          INSTALLER_NAME: ${{ needs.build.outputs.installer }}
         run: |
-          tag="windows-preview-${GITHUB_SHA}"
-          (cd dist && sha256sum --check SHA256SUMS.txt)
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx 'zapfast-windows-x64-setup.exe'
+          if [[ -n "$PREVIEW_VERSION" ]]; then
+            tag="v$PREVIEW_VERSION"
+            assets=("$INSTALLER_NAME" checksums.txt checksums.txt.sig)
           else
-            gh release create "$tag" \
-              dist/zapfast-windows-x64-setup.exe dist/SHA256SUMS.txt \
+            tag="windows-preview-${GITHUB_SHA}"
+            (cd dist && sha256sum --check SHA256SUMS.txt)
+            assets=("$INSTALLER_NAME" SHA256SUMS.txt)
+          fi
+          if gh release view "$tag" --json assets --jq '.assets[].name' > release-assets.txt 2>/dev/null; then
+            for asset in "${assets[@]}"; do grep -Fx -- "$asset" release-assets.txt; done
+          else
+            files=()
+            for asset in "${assets[@]}"; do files+=("dist/$asset"); done
+            gh release create "$tag" "${files[@]}" \
               --target "$GITHUB_SHA" --prerelease --latest=false \
-              --title "Windows x64 preview (${GITHUB_SHA::7})" \
-              --notes "Unsigned Windows x64 installer built from main at ${GITHUB_SHA}. Download zapfast-windows-x64-setup.exe and run it to install ZapFast Preview."
+              --title "Windows x64 preview (${PREVIEW_VERSION:-${GITHUB_SHA::7}})" \
+              --notes "Windows x64 preview from main at ${GITHUB_SHA}. For manual installation, download and run $INSTALLER_NAME."
           fi

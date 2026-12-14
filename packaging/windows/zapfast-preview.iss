@@ -22,7 +22,11 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 LicenseFile=..\..\LICENSE
 OutputDir={#OutputDir}
+#ifdef SignedPreview
+OutputBaseFilename=zapfast-v{#Version}-x86_64-pc-windows-msvc-setup
+#else
 OutputBaseFilename=zapfast-windows-x64-setup
+#endif
 SetupIconFile=zapfast.ico
 UninstallDisplayIcon={app}\zapfast.exe
 CloseApplications=yes
@@ -32,6 +36,9 @@ RestartApplications=no
 Source: "{#Binary}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
+#ifdef SignedPreview
+Source: "zapfast-installer.txt"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 
 [Icons]
 Name: "{autoprograms}\ZapFast Preview"; Filename: "{app}\zapfast.exe"

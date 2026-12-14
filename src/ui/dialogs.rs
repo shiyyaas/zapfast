@@ -1093,7 +1093,7 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
         ui.vertical(|ui| {
             theme::text(ui, "ZapFast", theme::bold(17.0), palette.text);
             let version_label = crate::i18n::gettext(app.locale, "Version {version}")
-                .replace("{version}", env!("CARGO_PKG_VERSION"));
+                .replace("{version}", crate::updates::CONFIG.current_version);
             theme::text(ui, version_label, theme::regular(13.0), palette.secondary);
         });
     });
